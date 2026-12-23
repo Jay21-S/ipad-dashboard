@@ -5,7 +5,7 @@ var Music = (function () {
     return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x;
   }
   function create(o) {
-    var song = null, got = 0, known = false, misses = 0, asking = false, asked = -1e9, turn = 0, sending = false, art = { id: '', data: '' }, wanted = '';
+    var song = null, got = 0, known = false, misses = 0, asking = false, asked = -1e9, turn = 0, sending = false, art = { id: '', data: '' }, wanted = '', last = null, holding = false;
     function fetchArt() {
       var id = song && song.art || '';
       if (id === art.id || (id && id === wanted)) { return; }
@@ -17,7 +17,15 @@ var Music = (function () {
         if (status === 200 && json && String(json.data).indexOf('data:image/jpeg;base64,') === 0) { art = { id: id, data: json.data }; o.changed(); }
       });
     }
-    function take(json) { song = json.active ? json : null; got = o.now(); known = true; misses = 0; fetchArt(); o.changed(); }
+    /* On pause, YouTube Music can report another track's time for a while: same song, but suddenly a
+       different length. Keep counting from our own time until the right length is back. */
+    function trust(json) {
+      var odd = json.active && song && last && last.title === json.title && last.artist === json.artist && Math.abs(json.length - song.length) > 1;
+      holding = !!odd && (holding || last.playing !== json.playing);
+      last = { title: json.title, artist: json.artist, playing: json.playing };
+      if (holding) { json.position = position(); json.length = song.length; }
+    }
+    function take(json) { trust(json); song = json.active ? json : null; got = o.now(); known = true; misses = 0; fetchArt(); o.changed(); }
     function position() { return song ? Math.min(song.length, song.position + (song.playing ? Math.max(0, (o.now() - got) / 1000) : 0)) : 0; }
     function status() { return !o.ready() ? 'not-set' : misses > 1 || (misses && !known) ? 'away' : !known ? 'waiting' : song ? 'song' : 'nothing'; }
     return {

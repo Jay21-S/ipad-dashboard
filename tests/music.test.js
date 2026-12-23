@@ -36,4 +36,15 @@ test('asks often while music shows and rarely when the laptop is away; one quest
   var e = playing(); assert.equal(e.m.due(), false); e.time += 3000; assert.equal(e.m.due(), true); e.m.poll(); assert.equal(e.m.due(), false);
   e.answer(0, null); e.time += 3000; e.m.poll(); e.answer(0, null); e.time += 5000; assert.equal(e.m.due(), false); e.time += 20000; assert.equal(e.m.due(), true);
 });
+test('a wrong time given on pause is ignored until the right one returns', function () {
+  var e = playing({ position: 18, length: 185 }); e.m.press('toggle'); e.sends.shift()[1](200, song({ playing: false, position: 216, length: 258 }));
+  assert.deepEqual([e.m.view().position, e.m.view().length], [18, 185]);
+  e.m.press('toggle'); e.sends.shift()[1](200, song({ position: 217, length: 258 })); e.time += 4000; e.m.poll(); e.answer(200, song({ position: 221, length: 258 }));
+  assert.deepEqual([e.m.view().position, e.m.view().length, e.m.view().playing], [22, 185, true]);
+  e.m.poll(); e.answer(200, song({ position: 61, length: 185 })); assert.equal(e.m.view().position, 61);
+  e.m.poll(); e.answer(200, song({ title: 'Two', position: 1, length: 258, art: '' })); assert.deepEqual([e.m.view().position, e.m.view().length], [1, 258]);
+});
+test('a length that arrives late for a new song is accepted', function () {
+  var e = playing({ title: 'New', position: 184, length: 185 }); e.m.poll(); e.answer(200, song({ title: 'New', position: 2, length: 240 })); assert.deepEqual([e.m.view().position, e.m.view().length], [2, 240]);
+});
 test('times read well', function () { assert.equal(Music.clock(61), '1:01'); assert.equal(Music.clock(3725), '1:02:05'); assert.equal(Music.clock(0), '0:00'); });
