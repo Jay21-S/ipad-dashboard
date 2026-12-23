@@ -81,6 +81,8 @@
 
   /* ---- Tasks ---- */
   var todoist = Todoist.create({ request: request, storage: store, now: now }), taskError = null, taskLoaded = !!store.get('todoist.loaded'), undoable = [], undoTimer;
+  /* Rows on show for each task, and ticked rows still playing their animation. */
+  var rows = {}, leaving = {}, TICK_SHOWN = 2500, TICK_FOLD = 300;
   function dueLabel(t) {
     var today = Time.isoDate(new Date()), when, day;
     if (!t.due) { return null; }
@@ -90,6 +92,9 @@
     return t.due.length > 10 ? { text: Time.clock(when), late: when.getTime() < now() } : null;
   }
   function drawTasks() {
+    /* Rebuilding the list would cut a tick's animation short; the last one to finish draws it. */
+    if (Object.keys(leaving).length) { return; }
+    rows = {};
     var list = Todoist.order(todoist.visible(), Time.isoDate(new Date())), waiting = todoist.pending(), note = '';
     function fill(box, limit) {
       box.textContent = '';
@@ -98,6 +103,7 @@
         s.appendChild(make('div', 'words', t.content));
         r.appendChild(make('i')); if (l) { s.appendChild(make('small', l.late ? 'late' : '', l.text)); } r.appendChild(s); b.appendChild(r);
         b.onclick = function () { tickTask(t); }; box.appendChild(b);
+        (rows[t.id] = rows[t.id] || []).push(b);
       });
       if (list.length > limit) {
         var m = make('button', 'more', (list.length - limit) + ' more'); m.onclick = function () { go(2); }; box.appendChild(m);
@@ -125,12 +131,29 @@
     todoist.flush(function (err) { if (err) { finish(err); } else { todoist.refresh(finish); } });
   }
   function drawUndo() { var t = undoable[undoable.length - 1]; if (t) { text(el('undo-text'), 'Done: ' + t.content); } show(el('undo'), !!t); }
-  function tickTask(t) {
-    todoist.tick(t); undoable.push(t); drawUndo();
-    clearTimeout(undoTimer); undoTimer = setTimeout(function () { undoable = []; drawUndo(); }, Todoist.UNDO);
-    setTimeout(sync, Todoist.UNDO + 200); drawTasks();
+  function undoTask(t) {
+    todoist.undo(t.id); undoable = undoable.filter(function (u) { return u.id !== t.id; });
+    clearTimeout(leaving[t.id]); delete leaving[t.id];
+    (rows[t.id] || []).forEach(function (b) { b.className = 'task'; b.style.height = ''; });
+    drawUndo(); drawTasks();
   }
-  el('undo-button').onclick = function () { var t = undoable.pop(); if (t) { todoist.undo(t.id); } drawUndo(); drawTasks(); };
+  /* Tick shows, stays a moment, then the row folds away. */
+  function playTick(t) {
+    var mine = rows[t.id] || [];
+    mine.forEach(function (b) { b.className = 'task ticked'; });
+    leaving[t.id] = setTimeout(function () {
+      mine.forEach(function (b) { b.style.height = b.offsetHeight + 'px'; b.offsetHeight; b.className = 'task ticked going'; b.style.height = '0px'; });
+      leaving[t.id] = setTimeout(function () { delete leaving[t.id]; drawTasks(); }, TICK_FOLD);
+    }, TICK_SHOWN);
+  }
+  function tickTask(t) {
+    /* A second tap on a ticked task takes the tick back. */
+    if (leaving[t.id]) { undoTask(t); return; }
+    todoist.tick(t); playTick(t); undoable.push(t); drawUndo();
+    clearTimeout(undoTimer); undoTimer = setTimeout(function () { undoable = []; drawUndo(); }, Todoist.UNDO);
+    setTimeout(sync, Todoist.UNDO + 200);
+  }
+  el('undo-button').onclick = function () { var t = undoable[undoable.length - 1]; if (t) { undoTask(t); } };
 
   /* ---- Pages and touch ---- */
   var page = 0, pages, touch = null, lastTouch = now();

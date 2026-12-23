@@ -35,7 +35,13 @@ select option { color: #000; }
 /* The flex box is inside the button: Safari 9 can't lay out a button itself. */
 .task > div { display: flex; align-items: flex-start; }
 .task { display: block; width: 100%; text-align: left; background: none; padding: 9px 0; min-height: 48px; border-radius: 0; }
-.task i { flex: none; width: 26px; height: 26px; margin-right: 12px; border: 3px solid; border-radius: 13px; }
+.task i { flex: none; width: 26px; height: 26px; margin-right: 12px; border: 3px solid; border-radius: 13px; position: relative; -webkit-transition: background-color .15s; transition: background-color .15s; }
+.task i:after { content: ''; position: absolute; left: 6px; top: 1px; width: 8px; height: 14px; border: solid #10162f; border-width: 0 3px 3px 0; opacity: 0; -webkit-transform: rotate(45deg) scale(.2); transform: rotate(45deg) scale(.2); -webkit-transition: -webkit-transform .28s cubic-bezier(.3,1.7,.6,1), opacity .1s; transition: transform .28s cubic-bezier(.3,1.7,.6,1), opacity .1s; }
+.task.ticked i:after { opacity: 1; -webkit-transform: rotate(45deg) scale(1); transform: rotate(45deg) scale(1); }
+.task span { -webkit-transition: opacity .3s; transition: opacity .3s; }
+.task.ticked span { opacity: .5; }
+.task.ticked .words { text-decoration: line-through; }
+.task.going { min-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; overflow: hidden; -webkit-transition: height .3s ease-in-out, padding .3s ease-in-out, opacity .2s; transition: height .3s ease-in-out, padding .3s ease-in-out, opacity .2s; }
 .task span { flex: 1; min-width: 0; overflow: hidden; word-wrap: break-word; }
 .right .words { max-height: 56px; overflow: hidden; }
 .task small { display: block; font-size: 16px; color: #d9d3ea; }

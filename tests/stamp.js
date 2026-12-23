@@ -16,7 +16,7 @@ function themes() {
     return t + ', ' + t + ' body, ' + t + ' .right, ' + t + ' #settings { background-color: ' + L[n].panel + '; }\n' +
       t + ' button, ' + t + ' select, ' + t + ' input, ' + t + ' .file, ' + t + ' .cells > div { background-color: ' + L[n].card + '; }\n' +
       t + ' .task, ' + t + ' .more, ' + t + ' #gear { background-color: transparent; }\n' +
-      t + ' h1, ' + t + ' .more { color: ' + L[n].accent + '; }\n' + t + ' .task i { border-color: ' + L[n].accent + '; }\n';
+      t + ' h1, ' + t + ' .more { color: ' + L[n].accent + '; }\n' + t + ' .task i { border-color: ' + L[n].accent + '; }\n' + t + ' .task.ticked i { background-color: ' + L[n].accent + '; }\n';
   }).join('');
 }
 if (require.main === module) { fs.writeFileSync(path.join(root, 'css', 'themes.css'), themes()); fs.writeFileSync(list, text().replace(/# version .*/, '# version ' + hash())); }

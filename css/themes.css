@@ -4,23 +4,28 @@ html.night button, html.night select, html.night input, html.night .file, html.n
 html.night .task, html.night .more, html.night #gear { background-color: transparent; }
 html.night h1, html.night .more { color: #f6c177; }
 html.night .task i { border-color: #f6c177; }
+html.night .task.ticked i { background-color: #f6c177; }
 html.dawn, html.dawn body, html.dawn .right, html.dawn #settings { background-color: #1f244a; }
 html.dawn button, html.dawn select, html.dawn input, html.dawn .file, html.dawn .cells > div { background-color: #323763; }
 html.dawn .task, html.dawn .more, html.dawn #gear { background-color: transparent; }
 html.dawn h1, html.dawn .more { color: #ffc08f; }
 html.dawn .task i { border-color: #ffc08f; }
+html.dawn .task.ticked i { background-color: #ffc08f; }
 html.day, html.day body, html.day .right, html.day #settings { background-color: #112f47; }
 html.day button, html.day select, html.day input, html.day .file, html.day .cells > div { background-color: #1b4666; }
 html.day .task, html.day .more, html.day #gear { background-color: transparent; }
 html.day h1, html.day .more { color: #ffd27a; }
 html.day .task i { border-color: #ffd27a; }
+html.day .task.ticked i { background-color: #ffd27a; }
 html.dusk, html.dusk body, html.dusk .right, html.dusk #settings { background-color: #1f1a3d; }
 html.dusk button, html.dusk select, html.dusk input, html.dusk .file, html.dusk .cells > div { background-color: #372a5c; }
 html.dusk .task, html.dusk .more, html.dusk #gear { background-color: transparent; }
 html.dusk h1, html.dusk .more { color: #f6a88c; }
 html.dusk .task i { border-color: #f6a88c; }
+html.dusk .task.ticked i { background-color: #f6a88c; }
 html.grey, html.grey body, html.grey .right, html.grey #settings { background-color: #1c2b39; }
 html.grey button, html.grey select, html.grey input, html.grey .file, html.grey .cells > div { background-color: #2e4356; }
 html.grey .task, html.grey .more, html.grey #gear { background-color: transparent; }
 html.grey h1, html.grey .more { color: #ffd27a; }
 html.grey .task i { border-color: #ffd27a; }
+html.grey .task.ticked i { background-color: #ffd27a; }
