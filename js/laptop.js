@@ -12,7 +12,13 @@ var Laptop = (function () {
     function save() { o.storage.set('laptop.photos', JSON.stringify(map)); }
     function name() { return o.storage.get('laptop.name') || ''; }
     function code() { return o.storage.get('laptop.code') || ''; }
-    function ask(path, cb) { o.request('GET', 'https://' + name() + ':' + PORT + '/v1/' + path, code(), cb); }
+    /* Home Wi-Fi can lose the laptop for a moment: try three times before giving up. */
+    function ask(path, cb, tried) {
+      o.request('GET', 'https://' + name() + ':' + PORT + '/v1/' + path, code(), function (status, json) {
+        if (status === 0 && (tried || 0) < 2) { o.later(function () { ask(path, cb, (tried || 0) + 1); }); return; }
+        cb(status, json);
+      });
+    }
     function reason(status) { return status === 401 || status === 403 ? 'bad-code' : status === 503 ? 'folder' : 'away'; }
     function copy(list, cb) {
       var added = 0, step = 0, total, todo = list.filter(function (id) { return !map.hasOwnProperty(id); }),

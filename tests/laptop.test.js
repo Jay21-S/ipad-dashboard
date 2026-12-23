@@ -2,6 +2,7 @@ var test = require('node:test'), assert = require('node:assert'), Laptop = requi
 function setup() {
   var e = { data: {}, kept: {}, key: 0, steps: [], calls: [], list: ['a', 'b'], status: 200, full: false };
   e.l = Laptop.create({
+    later: function (f) { f(); },
     progress: function (n, all) { e.steps.push(n + '/' + all); },
     storage: { get: function (k) { return e.data[k] || null; }, set: function (k, v) { e.data[k] = v; } },
     photos: {
@@ -13,6 +14,7 @@ function setup() {
       e.calls.push(m + ' ' + u + ' ' + tok); if (e.hold) { e.hold.push(function () { answer(); }); return; }
       answer();
       function answer() {
+      if (e.drop) { e.drop--; return cb(0, null); }
       if (e.status !== 200) { return cb(e.status, null); }
       cb(200, /photos$/.test(u) ? { photos: e.list } : { data: 'data:image/jpeg;base64,' + u.split('/').pop() });
       }
@@ -48,6 +50,11 @@ test('asking again while copying joins the same copy, with progress', function (
   var e = setup(), got = [], held = []; e.hold = held; e.l.sync(function (err, n) { got.push(['first', err, n]); }); e.l.sync(function (err, n) { got.push(['second', err, n]); });
   assert.equal(e.calls.length, 1); assert.deepEqual(got, []);
   e.hold = null; held.shift()(); assert.deepEqual(got, [['first', null, 2], ['second', null, 2]]); assert.deepEqual(e.steps, ['1/2', '2/2']);
+});
+test('a dropped connection is tried again, a refusal is not', function () {
+  var e = setup(); e.drop = 2; assert.deepEqual(run(e), [null, 2]); assert.equal(e.calls.length, 5);
+  e = setup(); e.drop = 3; assert.equal(run(e)[0], 'away'); assert.equal(e.calls.length, 3);
+  e = setup(); e.status = 401; run(e); assert.equal(e.calls.length, 1);
 });
 test('nothing is asked before connecting', function () {
   var e = setup(); e.l.connect('', ''); e.calls = []; assert.equal(run(e)[0], 'not-set'); assert.deepEqual(e.calls, []);

@@ -271,7 +271,7 @@
       if (then) { then(); }
     });
   }
-  var laptop = Laptop.create({ request: request, storage: store, photos: Photos, progress: function (n, all) { if (laptopAsked) { text(el('laptop-note'), 'Copying photo ' + n + ' of ' + all); } } }), laptopAt = 0, laptopAsked = false;
+  var laptop = Laptop.create({ request: request, storage: store, photos: Photos, later: function (f) { setTimeout(f, 2000); }, progress: function (n, all) { if (laptopAsked) { text(el('laptop-note'), 'Copying photo ' + n + ' of ' + all); } } }), laptopAt = 0, laptopAsked = false;
   var LAPTOP_SAYS = { away: 'Can’t reach the laptop. Is it on, and on the same Wi-Fi?', 'bad-code': 'The laptop didn’t accept that pairing code.', folder: 'The laptop can’t open its picture folder.',
     empty: 'The laptop’s picture folder is empty.', full: 'The photo limit is reached.', storage: 'The iPad couldn’t save the photos.', 'not-set': 'Enter the laptop’s name and pairing code.' };
   function getLaptopPhotos(asked) {
@@ -279,6 +279,7 @@
     if (asked) { laptopAsked = true; text(el('laptop-note'), 'Asking the laptop for photos'); }
     laptop.sync(function (err, n) {
       if (asked) { laptopAsked = false; }
+      if (err === 'away') { laptopAt = now() - 55 * MINUTE; }   /* try again in five minutes */
       if (asked || n) { text(el('laptop-note'), (n ? n + (n === 1 ? ' photo' : ' photos') + ' copied. ' : '') + (err ? LAPTOP_SAYS[err] : n ? '' : 'Your photos are up to date.')); }
       if (n || !err) { photoNote(); if (asked) { viewPhoto(viewId ? viewId - 1 : 0); } }
     });
