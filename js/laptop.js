@@ -19,6 +19,9 @@ var Laptop = (function () {
         cb(status, json);
       });
     }
+    /* A button press is sent once only: a lost answer must not skip two songs. */
+    function send(path, cb) { o.request('POST', 'https://' + name() + ':' + PORT + '/v1/' + path, code(), cb); }
+    function get(path, cb) { o.request('GET', 'https://' + name() + ':' + PORT + '/v1/' + path, code(), cb); }
     function reason(status) { return status === 401 || status === 403 ? 'bad-code' : status === 503 ? 'folder' : 'away'; }
     function copy(list, cb) {
       var added = 0, step = 0, total, todo = list.filter(function (id) { return !map.hasOwnProperty(id); }),
@@ -47,7 +50,7 @@ var Laptop = (function () {
       drop();
     }
     return {
-      name: name,
+      name: name, get: get, send: send,
       connect: function (n, c) { o.storage.set('laptop.name', host(n)); o.storage.set('laptop.code', String(c).replace(/\s/g, '')); },
       ready: function () { return !!(name() && code()); },
       /* The person removed this photo here: don't copy it again. */

@@ -156,6 +156,25 @@
   }
   el('undo-button').onclick = function () { var t = undoable[undoable.length - 1]; if (t) { undoTask(t); } };
 
+  /* ---- Music ---- */
+  var MUSIC_SAYS = { waiting: 'Asking the laptop what’s playing', nothing: 'Nothing is playing on the laptop.', away: 'Can’t reach the laptop. Is it on, and on the same Wi-Fi?', 'not-set': 'Enter the laptop’s name and pairing code in settings to control its music here.' };
+  var music = Music.create({ now: now, ready: function () { return laptop.ready(); }, get: function (p, cb) { laptop.get(p, cb); }, send: function (p, cb) { laptop.send(p, cb); }, changed: function () { drawMusic(); } });
+  function picture(node, src) { if (node.getAttribute('src') !== src) { if (src) { node.src = src; } else { node.removeAttribute('src'); } } show(node, !!src); }
+  function drawMusic() {
+    var v = music.view(), on = v.status === 'song', play = 'play' + (v.playing ? ' playing' : '');
+    show(el('music'), on); show(el('strip'), on); text(el('music-note'), on ? '' : MUSIC_SAYS[v.status]);
+    if (!on) { return; }
+    text(el('music-title'), v.title); text(el('strip-title'), v.title); text(el('music-artist'), v.artist); text(el('strip-artist'), v.artist);
+    picture(el('music-art'), v.art); picture(el('strip-art'), v.art);
+    el('music-play').className = play; el('strip-play').className = play;
+    el('music-play').disabled = el('strip-play').disabled = !v.toggle; el('music-next').disabled = !v.next; el('music-previous').disabled = !v.previous;
+    show(el('music-time'), v.length > 0);
+    if (v.length > 0) { el('music-bar').style.width = v.position / v.length * 100 + '%'; text(el('music-at'), Music.clock(v.position)); text(el('music-length'), Music.clock(v.length)); }
+  }
+  el('music-play').onclick = el('strip-play').onclick = function () { music.press('toggle'); };
+  el('music-next').onclick = function () { music.press('next'); };
+  el('music-previous').onclick = function () { music.press('previous'); };
+
   /* ---- Pages and touch ---- */
   var page = 0, pages, touch = null, lastTouch = now();
   show(el('page-apps'), RETROARCH_READY);
@@ -338,6 +357,7 @@
     if (idle > 3 * MINUTE && page !== 0) { go(0); }
     if (mode === 'photos' && Math.abs(t - photoAt) >= 30000) { nextPhoto(); }
     getWeather();
+    if (mode === 'awake') { if (music.due()) { music.poll(); } drawMusic(); }
     if (laptop.ready() && Math.abs(t - laptopAt) >= 60 * MINUTE) { getLaptopPhotos(false); }
     if (Math.abs(t - synced) >= MINUTE && (mode === 'awake' || todoist.pending())) { synced = t; sync(); }
     if (cache && Math.abs(t - updated) >= 60 * MINUTE) { updated = t; try { cache.update(); } catch (e) { /* not cached yet */ } }

@@ -21,7 +21,9 @@
       <div><div class="clock" id="clock"></div><div class="date" id="date"></div></div>
       <div id="weather-now" class="weather-now"></div>
     </div>
-    <div class="right"><h1>To do</h1><p class="note" id="tasks-note"></p><div id="tasks-short"></div></div>
+    <div class="right"><h1>To do</h1><p class="note" id="tasks-note"></p><div id="tasks-short"></div>
+      <div id="strip" hidden><img id="strip-art" alt=""><div class="words"><b id="strip-title"></b><small id="strip-artist"></small></div><button id="strip-play" class="play" aria-label="Play or pause"><svg class="go" viewBox="0 0 24 24" width="24" height="24"><path d="M7 4l13 8-13 8z"/></svg><svg class="stop" viewBox="0 0 24 24" width="24" height="24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+    </div>
   </section>
   <section class="page" id="page-weather">
     <h1>Next 24 hours</h1><div id="hours" class="cells hours"></div>
@@ -29,6 +31,17 @@
     <p class="note" id="weather-note"></p>
   </section>
   <section class="page column" id="page-tasks"><h1>Tasks</h1><div id="tasks-full" class="scroll fill"></div><p class="note" id="tasks-note-full"></p></section>
+  <section class="page" id="page-music">
+    <h1>Music</h1><p class="note" id="music-note"></p>
+    <div id="music" hidden>
+      <div class="cover"><svg viewBox="0 0 24 24"><path d="M9 17.5V5l11-2v12.5h-2V8.2l-7 1.3v8z"/><circle cx="8" cy="17.5" r="3"/><circle cx="17" cy="15.5" r="3"/></svg><img id="music-art" alt=""></div>
+      <div class="about">
+        <div id="music-title"></div><div id="music-artist"></div>
+        <div id="music-time"><div class="bar"><i id="music-bar"></i></div><span id="music-at"></span><span id="music-length"></span></div>
+        <div class="controls"><button id="music-previous" aria-label="Previous song"><svg viewBox="0 0 24 24" width="40" height="40"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button><button id="music-play" class="play" aria-label="Play or pause"><svg class="go" viewBox="0 0 24 24" width="52" height="52"><path d="M7 4l13 8-13 8z"/></svg><svg class="stop" viewBox="0 0 24 24" width="52" height="52"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button id="music-next" aria-label="Next song"><svg viewBox="0 0 24 24" width="40" height="40"><path d="M16 5h3v14h-3zM4 5l11 7-11 7z"/></svg></button></div>
+      </div>
+    </div>
+  </section>
   <section class="page" id="page-apps" hidden><h1>Apps</h1><button id="retroarch" class="app">RetroArch</button></section>
 </div>
 <div id="dots"></div>
@@ -63,6 +76,7 @@
 <script src="js/todoist.js"></script>
 <script src="js/photos.js"></script>
 <script src="js/laptop.js"></script>
+<script src="js/music.js"></script>
 <script src="js/pages.js"></script>
 <script src="js/app.js"></script>
 </body>
