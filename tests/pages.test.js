@@ -17,3 +17,9 @@ test('idle screen', function () {
   assert.equal(Pages.mode(5 * m, 5 * m, true, true), 'night');
   assert.equal(Pages.mode(4 * m, 5 * m, true, true), 'awake');
 });
+test('photos can be chosen for the night too, with the dim clock when there are none', function () {
+  var m = 60000;
+  assert.equal(Pages.mode(5 * m, 5 * m, true, true, true), 'photos');
+  assert.equal(Pages.mode(5 * m, 5 * m, true, false, true), 'night');
+  assert.equal(Pages.mode(5 * m, 5 * m, true, true, false), 'night');
+});

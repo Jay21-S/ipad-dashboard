@@ -5,9 +5,9 @@ var Pages = {
     if (Math.abs(dy) < 60 || dt > 1000) { return current; }
     return Math.max(0, Math.min(count - 1, current + (dy < 0 ? 1 : -1)));
   },
-  mode: function (idle, delay, night, hasPhotos) {
+  mode: function (idle, delay, night, hasPhotos, nightPhotos) {
     if (idle < delay) { return 'awake'; }
-    return night ? 'night' : hasPhotos ? 'photos' : 'awake';
+    return night && !(nightPhotos && hasPhotos) ? 'night' : hasPhotos ? 'photos' : 'awake';
   }
 };
 if (typeof module !== 'undefined') { module.exports = Pages; }

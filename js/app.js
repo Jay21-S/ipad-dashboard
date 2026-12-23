@@ -34,6 +34,7 @@
   if (!settings.delay) { settings.delay = 5; }
   if (typeof settings.nightStart !== 'number') { settings.nightStart = 23; }
   if (typeof settings.nightEnd !== 'number') { settings.nightEnd = 7; }
+  if (settings.night !== 'clock') { settings.night = 'photos'; }
   if (!settings.bg) { settings.bg = 'auto'; }
   function saveSettings() { store.set('settings', JSON.stringify(settings)); }
 
@@ -317,7 +318,7 @@
   (function () {
     var h, o; for (h = 0; h < 24; h++) { o = make('option', '', (h < 10 ? '0' : '') + h + ':00'); o.value = h; el('night-start').appendChild(o); el('night-end').appendChild(o.cloneNode(true)); }
   }());
-  choice('bg', 'bg'); choice('delay', 'delay', true); choice('night-start', 'nightStart', true); choice('night-end', 'nightEnd', true);
+  choice('bg', 'bg'); choice('delay', 'delay', true); choice('night', 'night'); choice('night-start', 'nightStart', true); choice('night-end', 'nightEnd', true);
 
   /* ---- Heartbeat ---- */
   /* The keyboard slides the whole page up, and iOS 9 can leave it there. */
@@ -329,7 +330,7 @@
   function beat() {
     var d = new Date(), t = d.getTime(), idle = Math.abs(t - lastTouch), clock = Time.clock(d);
     if (settingsOpen() && idle < 10 * MINUTE) { idle = 0; }
-    setMode(Pages.mode(idle, settings.delay * MINUTE, Time.isNight(d, settings.nightStart, settings.nightEnd), hasPhotos));
+    setMode(Pages.mode(idle, settings.delay * MINUTE, Time.isNight(d, settings.nightStart, settings.nightEnd), hasPhotos, settings.night === 'photos'));
     if (clock !== minute) {
       minute = clock; text(el('clock'), clock); text(el('idle-clock'), clock); text(el('date'), Time.longDate(d));
       drawBackground(); drawWeather(); drawTasks(); if (mode === 'night') { moveClock(); }
