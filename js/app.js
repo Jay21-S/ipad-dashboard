@@ -86,10 +86,11 @@
     if (!t.due) { return null; }
     when = /Z$/.test(t.due) ? new Date(t.due) : Weather.localTime(t.due); day = Time.isoDate(when);
     if (day < today) { return { text: 'Overdue from ' + Time.shortDay(when) + ' ' + when.getDate(), late: true }; }
+    if (day > today) { return { text: Time.shortDay(when) + ' ' + Time.longDate(when).split(' ').slice(1).join(' '), late: false }; }
     return t.due.length > 10 ? { text: Time.clock(when), late: when.getTime() < now() } : null;
   }
   function drawTasks() {
-    var list = todoist.visible(), waiting = todoist.pending(), note = '';
+    var list = Todoist.order(todoist.visible(), Time.isoDate(new Date())), waiting = todoist.pending(), note = '';
     function fill(box, limit) {
       box.textContent = '';
       list.slice(0, limit).forEach(function (t) {
@@ -106,7 +107,7 @@
     else if (taskError === 'bad-token') { note = 'Todoist didn’t accept the token. Check it in settings.'; }
     else if (taskError) { note = 'Can’t reach Todoist.' + (waiting ? ' ' + waiting + (waiting === 1 ? ' tick' : ' ticks') + ' waiting to send.' : ''); }
     else if (!taskLoaded) { note = 'Getting your tasks'; }
-    else if (!list.length) { note = 'Nothing left for today.'; }
+    else if (!list.length) { note = 'All done.'; }
     text(el('tasks-note'), note); text(el('tasks-note-full'), note); text(el('token-note'), !todoist.hasToken() ? 'No token saved.' : taskError === 'bad-token' ? note : 'Token saved on this iPad.');
     /* After the note, which takes some of the room: show as many as fit. */
     var short = el('tasks-short'), n = Math.min(7, list.length);

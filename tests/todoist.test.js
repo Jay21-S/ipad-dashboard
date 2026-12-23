@@ -13,11 +13,21 @@ function page(list, next) { return [200, { results: list, next_cursor: next || n
 function ids(e) { return e.t.visible().map(function (x) { return x.id; }); }
 function loaded() { var e = setup(); e.replies = [page([task('1'), task('2')])]; e.t.refresh(function (x) { assert.equal(x, null); }); e.calls = []; return e; }
 
-test('list asks for today and overdue and follows pages', function () {
+test('late and today come first, then undated, then later tasks', function () {
+  var list = [{ id: 'later', due: '2026-12-30', priority: 4 }, { id: 'none', due: '', priority: 1 }, { id: 'none-urgent', due: '', priority: 4 }, { id: 'today', due: '2026-12-23T18:30:00', priority: 1 }, { id: 'late', due: '2026-12-20', priority: 1 }, { id: 'none2', due: '', priority: 1 }];
+  assert.deepEqual(Todoist.order(list, '2026-12-23').map(function (t) { return t.id; }), ['late', 'today', 'none-urgent', 'none', 'none2', 'later']);
+});
+test('a task with no date is shown and can be ticked', function () {
+  var e = setup(), t = { id: '7', content: 'No date', priority: 1, due: null }; e.replies = [page([t])]; e.t.refresh(function () {});
+  assert.deepEqual(ids(e), ['7']);
+  e.t.tick(e.t.visible()[0]); e.time += 5000; e.replies = [page([t]), [204, null]]; e.t.flush(function (x) { assert.equal(x, null); });
+  assert.match(e.calls[2], /^POST .*\/7\/close$/); assert.equal(e.t.pending(), 0);
+});
+test('list asks for every open task and follows pages', function () {
   var e = setup(), err = 'unset'; e.replies = [page([task('1')], 'a b'), page([task('2')])];
   e.t.refresh(function (x) { err = x; });
   assert.equal(err, null); assert.deepEqual(ids(e), ['1', '2']);
-  assert.match(e.calls[0], /^GET https:\/\/api\.todoist\.com\/api\/v1\/tasks\/filter\?query=today%20%7C%20overdue/);
+  assert.match(e.calls[0], /^GET https:\/\/api\.todoist\.com\/api\/v1\/tasks\?limit=200$/);
   assert.match(e.calls[1], /cursor=a%20b/);
 });
 test('a failed second page keeps the old list', function () {
