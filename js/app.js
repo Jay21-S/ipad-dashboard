@@ -261,7 +261,7 @@
   var viewId = 0;
   function photoNote(extra) {
     Photos.count(function (err, n) {
-      hasPhotos = !err && n > 0;
+      hasPhotos = !err && n > 0; store.set('photos.kind', Photos.kind() || 'none');
       text(el('photo-note'), (extra ? extra + ' ' : '') + (err ? 'Photo storage isn’t available.' : n + ' of ' + Photos.MAX + ' photos, kept only on this iPad.'));
     });
   }
