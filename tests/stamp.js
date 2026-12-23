@@ -14,7 +14,7 @@ function themes() {
   return '/* Written by tests/stamp.js from js/scene.js */\n' + Object.keys(L).map(function (n) {
     var t = 'html.' + n;
     return t + ', ' + t + ' body, ' + t + ' .right, ' + t + ' #settings { background-color: ' + L[n].panel + '; }\n' +
-      t + ' button, ' + t + ' select, ' + t + ' input, ' + t + ' .file, ' + t + ' .cells > div { background-color: ' + L[n].card + '; }\n' +
+      t + ' button, ' + t + ' select, ' + t + ' input, ' + t + ' .file, ' + t + ' .cells > div, ' + t + ' #tiles > div { background-color: ' + L[n].card + '; }\n' +
       t + ' .task, ' + t + ' .more, ' + t + ' #gear { background-color: transparent; }\n' +
       t + ' h1, ' + t + ' .more { color: ' + L[n].accent + '; }\n' + t + ' .play, ' + t + ' .bar i { background-color: ' + L[n].accent + '; }\n' + t + ' .bar, ' + t + ' .cover { background-color: ' + L[n].card + '; }\n' + t + ' .task i { border-color: ' + L[n].accent + '; }\n' + t + ' .task.ticked i { background-color: ' + L[n].accent + '; }\n';
   }).join('');

@@ -98,6 +98,16 @@ select option { color: #000; }
 #volume-knob { position: absolute; top: 14px; left: 0; width: 32px; height: 32px; margin-left: -16px; border-radius: 16px; background: #fff4e6; }
 #volume-number { width: 72px; text-align: right; }
 
+#tiles { display: flex; flex-wrap: wrap; margin: 18px -9px 0; }
+#tiles > div { width: 25%; height: 280px; padding: 22px 20px; background-clip: padding-box; border: 9px solid transparent; border-radius: 27px; position: relative; overflow: hidden; }
+#tiles h2 { margin: 0; font-size: 20px; color: #d9d3ea; }
+#tiles b { display: block; font-size: 50px; line-height: 1.1; font-weight: 800; margin-top: 12px; white-space: nowrap; }
+#tiles b.long { font-size: 29px; line-height: 55px; }
+#tiles small { display: block; font-size: 17px; color: #d9d3ea; margin-top: 4px; }
+#tiles .bar { position: absolute; left: 20px; right: 20px; bottom: 22px; height: 12px; border-radius: 6px; margin: 0; background-color: rgba(255,255,255,.14); }
+#tiles .high b, #tiles .high small { color: #ffb3a3; }
+#tiles .high .bar i { background-color: #ff8f75; }
+
 #dots { position: absolute; left: 14px; top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
 #dots i { display: block; width: 8px; height: 8px; margin: 10px 0; border-radius: 4px; background: rgba(255,255,255,.35); }
 #dots i.on { background: #fff; }
@@ -129,6 +139,7 @@ select option { color: #000; }
   .with-music .right { padding-right: 356px; }
   #strip { position: absolute; right: 48px; bottom: 40px; }
   .main .right { position: relative; }
+  #tiles > div { width: 50%; height: 205px; }
   #music { display: block; margin-top: 12px; }
   #music .cover { width: 380px; height: 380px; margin: 0 auto; }
   .about { margin: 22px 0 0; }

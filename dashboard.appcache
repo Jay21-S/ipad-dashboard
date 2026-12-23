@@ -1,5 +1,5 @@
 CACHE MANIFEST
-# version b59ae0fe377b
+# version ff8978f753ca
 
 CACHE:
 index.html
@@ -16,6 +16,7 @@ fonts/nunito-800.woff
 js/photos.js
 js/laptop.js
 js/music.js
+js/stats.js
 js/pages.js
 js/app.js
 

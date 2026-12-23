@@ -200,6 +200,22 @@
   el('music-next').onclick = function () { music.press('next'); };
   el('music-previous').onclick = function () { music.press('previous'); };
 
+  /* ---- Laptop ---- */
+  var STATS_SAYS = { waiting: 'Asking the laptop how it’s doing', away: 'Can’t reach the laptop. Is it on, and on the same Wi-Fi?', 'not-set': 'Enter the laptop’s name and pairing code in settings to see how it’s doing here.' };
+  var stats = Stats.create({ now: now, ready: function () { return laptop.ready(); }, get: function (p, cb) { laptop.get(p, cb); }, changed: function () { drawStats(); } });
+  function drawStats() {
+    var v = stats.view(), on = v.status === 'on', box = el('tiles');
+    show(box, on); text(el('stats-note'), on ? '' : STATS_SAYS[v.status]);
+    if (!on) { return; }
+    while (box.children.length > v.tiles.length) { box.removeChild(box.lastChild); }
+    v.tiles.forEach(function (t, i) {
+      var d = box.children[i], bar;
+      if (!d) { d = make('div'); d.appendChild(make('h2')); d.appendChild(make('b')); d.appendChild(make('small')); bar = make('div', 'bar'); bar.appendChild(make('i')); d.appendChild(bar); box.appendChild(d); }
+      d.className = t.high ? 'high' : ''; text(d.children[0], t.name); text(d.children[1], t.value); d.children[1].className = t.value.length > 5 ? 'long' : ''; text(d.children[2], t.detail);
+      show(d.children[3], t.percent !== null); d.children[3].firstChild.style.width = (t.percent || 0) + '%';
+    });
+  }
+
   /* ---- Pages and touch ---- */
   var page = 0, pages, touch = null, lastTouch = now();
   show(el('page-apps'), RETROARCH_READY);
@@ -383,6 +399,7 @@
     if (idle > 3 * MINUTE && page !== 0) { go(0); }
     if (mode === 'photos' && Math.abs(t - photoAt) >= 30000) { nextPhoto(); }
     getWeather();
+    if (mode === 'awake' && pages[page] === el('page-laptop')) { if (stats.due()) { stats.poll(); } drawStats(); }
     if (mode === 'awake') { if (music.due()) { music.poll(); } drawMusic(); }
     if (laptop.ready() && Math.abs(t - laptopAt) >= 60 * MINUTE) { getLaptopPhotos(false); }
     if (Math.abs(t - synced) >= MINUTE && (mode === 'awake' || todoist.pending())) { synced = t; sync(); }
