@@ -1,6 +1,6 @@
 /* Connects the logic to the page: drawing, timers, touch and settings. */
 (function () {
-  var MINUTE = 60000, RETROARCH_READY = false;
+  var MINUTE = 60000, RETROARCH_READY = true;
   function el(id) { return document.getElementById(id); }
   function now() { return new Date().getTime(); }
   function show(node, on) { if (on) { node.removeAttribute('hidden'); } else { node.setAttribute('hidden', ''); } }
