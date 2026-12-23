@@ -68,6 +68,14 @@ var Photos = (function () {
       if (after) { look(IDBKeyRange.lowerBound(after, true), true); } else { look(null, false); }
     }, cb);
   }
+  /* Keep a picture that is already the right size: cb(error, its number). */
+  function put(data, cb) {
+    count(function (err, n) {
+      if (err) { return cb(err); }
+      if (n >= MAX) { return cb('full'); }
+      run('readwrite', function (s, out) { s.put(data).onsuccess = function (e) { out.value = e.target.result; }; }, cb);
+    });
+  }
   function add(file, cb) {
     count(function (err, n) {
       if (err) { return cb(err); }
@@ -91,7 +99,7 @@ var Photos = (function () {
     });
   }
   return {
-    MAX: MAX, info: info, fit: fit, orientation: function (buf) { return info(buf).orientation; }, count: count, next: next, add: add,
+    MAX: MAX, info: info, fit: fit, orientation: function (buf) { return info(buf).orientation; }, count: count, next: next, add: add, put: put,
     remove: function (id, cb) { run('readwrite', function (s) { s['delete'](id); }, cb); }
   };
 }());

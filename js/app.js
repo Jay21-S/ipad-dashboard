@@ -271,6 +271,23 @@
       if (then) { then(); }
     });
   }
+  var laptop = Laptop.create({ request: request, storage: store, photos: Photos }), laptopAt = 0;
+  var LAPTOP_SAYS = { away: 'Can’t reach the laptop. Is it on, and on the same Wi-Fi?', 'bad-code': 'The laptop didn’t accept that pairing code.', folder: 'The laptop can’t open its picture folder.',
+    empty: 'The laptop’s picture folder is empty.', full: 'The photo limit is reached.', storage: 'The iPad couldn’t save the photos.', 'not-set': 'Enter the laptop’s name and pairing code.', busy: 'Already copying photos.' };
+  function getLaptopPhotos(asked) {
+    laptopAt = now();
+    if (asked) { text(el('laptop-note'), 'Copying photos from the laptop'); }
+    laptop.sync(function (err, n) {
+      if (asked || n) { text(el('laptop-note'), (n ? n + (n === 1 ? ' photo' : ' photos') + ' copied. ' : '') + (err ? LAPTOP_SAYS[err] : n ? '' : 'Your photos are up to date.')); }
+      if (n || !err) { photoNote(); if (asked) { viewPhoto(viewId ? viewId - 1 : 0); } }
+    });
+  }
+  el('laptop-get').onclick = function () {
+    var n = el('laptop-name').value, c = el('laptop-code').value;
+    if (n || c) { laptop.connect(n || laptop.name(), c || store.get('laptop.code') || ''); }
+    el('laptop-code').value = ''; el('laptop-name').blur(); el('laptop-code').blur(); el('laptop-name').value = laptop.name(); getLaptopPhotos(true);
+  };
+  el('laptop-name').value = laptop.name();
   function useView() { settings.bgId = viewId; saveSettings(); el('background').className = ''; drawBackground(); }
   el('gear').onclick = function () { show(el('settings'), true); photoNote(); viewPhoto((settings.bgId || 1) - 1); drawTasks(); };
   el('settings-done').onclick = function () { el('token').value = ''; el('token').blur(); show(el('settings'), false); el('photo-view').removeAttribute('src'); };
@@ -280,7 +297,7 @@
   };
   el('token-remove').onclick = function () { todoist.setToken(''); taskLoaded = false; store.set('todoist.loaded', ''); taskError = null; drawTasks(); };
   el('photo-next').onclick = function () { viewPhoto(viewId, function () { if (settings.bg === 'photo') { useView(); } }); };
-  el('photo-remove').onclick = function () { if (viewId) { var id = viewId; Photos.remove(id, function () { photoNote(); viewPhoto(id); if (settings.bgId === id) { el('background').className = ''; drawBackground(); } }); } };
+  el('photo-remove').onclick = function () { if (viewId) { var id = viewId; Photos.remove(id, function () { laptop.forget(id); photoNote(); viewPhoto(id); if (settings.bgId === id) { el('background').className = ''; drawBackground(); } }); } };
   el('photo-add').onchange = function () {
     var files = [].slice.call(this.files), total = files.length, bad = 0, done = 0;
     (function step(err) {
@@ -314,6 +331,7 @@
     if (idle > 3 * MINUTE && page !== 0) { go(0); }
     if (mode === 'photos' && Math.abs(t - photoAt) >= 30000) { nextPhoto(); }
     getWeather();
+    if (laptop.ready() && Math.abs(t - laptopAt) >= 60 * MINUTE) { getLaptopPhotos(false); }
     if (Math.abs(t - synced) >= MINUTE && (mode === 'awake' || todoist.pending())) { synced = t; sync(); }
     if (cache && Math.abs(t - updated) >= 60 * MINUTE) { updated = t; try { cache.update(); } catch (e) { /* not cached yet */ } }
     if (newVersion && idle > 3 * MINUTE) { newVersion = false; location.reload(); }

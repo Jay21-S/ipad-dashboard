@@ -2,7 +2,7 @@
 <html lang="en" class="night" manifest="dashboard.appcache">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src https://api.open-meteo.com https://api.todoist.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src https://api.open-meteo.com https://api.todoist.com https://*.local:8767">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -43,6 +43,8 @@
     <h2>Photos</h2>
     <p class="note" id="photo-note"></p>
     <div class="row"><label class="file">Add photos<input id="photo-add" type="file" accept="image/*" multiple></label><button id="photo-next">Next photo</button><button id="photo-remove">Remove this photo</button></div>
+    <p class="note" id="laptop-note">Or copy a folder of pictures from your laptop.</p>
+    <div class="row"><input id="laptop-name" type="text" placeholder="Laptop name" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><input id="laptop-code" type="text" placeholder="Pairing code" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button id="laptop-get">Get photos</button></div>
     <img id="photo-view" alt="Selected photo" hidden>
     <h2>Display</h2>
     <div class="row"><label for="bg">Background</label><select id="bg"><option value="auto">Changes with the time of day</option><option value="photo">The photo selected above</option></select></div>
@@ -59,6 +61,7 @@
 <script src="js/scene.js"></script>
 <script src="js/todoist.js"></script>
 <script src="js/photos.js"></script>
+<script src="js/laptop.js"></script>
 <script src="js/pages.js"></script>
 <script src="js/app.js"></script>
 </body>
