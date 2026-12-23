@@ -1,7 +1,8 @@
 var test = require('node:test'), assert = require('node:assert'), Laptop = require('../js/laptop.js');
 function setup() {
-  var e = { data: {}, kept: {}, key: 0, calls: [], list: ['a', 'b'], status: 200, full: false };
+  var e = { data: {}, kept: {}, key: 0, steps: [], calls: [], list: ['a', 'b'], status: 200, full: false };
   e.l = Laptop.create({
+    progress: function (n, all) { e.steps.push(n + '/' + all); },
     storage: { get: function (k) { return e.data[k] || null; }, set: function (k, v) { e.data[k] = v; } },
     photos: {
       count: function (cb) { cb(null, Object.keys(e.kept).length); },
@@ -9,9 +10,12 @@ function setup() {
       remove: function (k, cb) { delete e.kept[k]; cb(null); }
     },
     request: function (m, u, tok, cb) {
-      e.calls.push(m + ' ' + u + ' ' + tok); if (e.hang) { return; }
+      e.calls.push(m + ' ' + u + ' ' + tok); if (e.hold) { e.hold.push(function () { answer(); }); return; }
+      answer();
+      function answer() {
       if (e.status !== 200) { return cb(e.status, null); }
       cb(200, /photos$/.test(u) ? { photos: e.list } : { data: 'data:image/jpeg;base64,' + u.split('/').pop() });
+      }
     }
   });
   e.l.connect('My-Laptop', ' code1234 '); return e;
@@ -40,7 +44,12 @@ test('problems keep what is there and say why', function () {
   var e = setup(); run(e); e.status = 0; assert.equal(run(e)[0], 'away'); e.status = 401; assert.equal(run(e)[0], 'bad-code'); e.status = 503; assert.equal(run(e)[0], 'folder');
   assert.deepEqual(pics(e), ['a', 'b']); e = setup(); e.full = true; assert.equal(run(e)[0], 'full');
 });
-test('one sync at a time, and none before connecting', function () {
-  var e = setup(); e.hang = true; run(e); assert.equal(run(e)[0], 'busy'); e = setup(); e.l.connect('', ''); e.calls = []; assert.equal(run(e)[0], 'not-set'); assert.deepEqual(e.calls, []);
+test('asking again while copying joins the same copy, with progress', function () {
+  var e = setup(), got = [], held = []; e.hold = held; e.l.sync(function (err, n) { got.push(['first', err, n]); }); e.l.sync(function (err, n) { got.push(['second', err, n]); });
+  assert.equal(e.calls.length, 1); assert.deepEqual(got, []);
+  e.hold = null; held.shift()(); assert.deepEqual(got, [['first', null, 2], ['second', null, 2]]); assert.deepEqual(e.steps, ['1/2', '2/2']);
+});
+test('nothing is asked before connecting', function () {
+  var e = setup(); e.l.connect('', ''); e.calls = []; assert.equal(run(e)[0], 'not-set'); assert.deepEqual(e.calls, []);
 });
 test('only a real picture reply is stored', function () { assert.equal(Laptop.picture({ data: 'javascript:1' }), ''); assert.equal(Laptop.picture(null), ''); });

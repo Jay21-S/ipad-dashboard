@@ -271,13 +271,14 @@
       if (then) { then(); }
     });
   }
-  var laptop = Laptop.create({ request: request, storage: store, photos: Photos }), laptopAt = 0;
+  var laptop = Laptop.create({ request: request, storage: store, photos: Photos, progress: function (n, all) { if (laptopAsked) { text(el('laptop-note'), 'Copying photo ' + n + ' of ' + all); } } }), laptopAt = 0, laptopAsked = false;
   var LAPTOP_SAYS = { away: 'Can’t reach the laptop. Is it on, and on the same Wi-Fi?', 'bad-code': 'The laptop didn’t accept that pairing code.', folder: 'The laptop can’t open its picture folder.',
-    empty: 'The laptop’s picture folder is empty.', full: 'The photo limit is reached.', storage: 'The iPad couldn’t save the photos.', 'not-set': 'Enter the laptop’s name and pairing code.', busy: 'Already copying photos.' };
+    empty: 'The laptop’s picture folder is empty.', full: 'The photo limit is reached.', storage: 'The iPad couldn’t save the photos.', 'not-set': 'Enter the laptop’s name and pairing code.' };
   function getLaptopPhotos(asked) {
     laptopAt = now();
-    if (asked) { text(el('laptop-note'), 'Copying photos from the laptop'); }
+    if (asked) { laptopAsked = true; text(el('laptop-note'), 'Asking the laptop for photos'); }
     laptop.sync(function (err, n) {
+      if (asked) { laptopAsked = false; }
       if (asked || n) { text(el('laptop-note'), (n ? n + (n === 1 ? ' photo' : ' photos') + ' copied. ' : '') + (err ? LAPTOP_SAYS[err] : n ? '' : 'Your photos are up to date.')); }
       if (n || !err) { photoNote(); if (asked) { viewPhoto(viewId ? viewId - 1 : 0); } }
     });
@@ -318,7 +319,11 @@
   choice('bg', 'bg'); choice('delay', 'delay', true); choice('night-start', 'nightStart', true); choice('night-end', 'nightEnd', true);
 
   /* ---- Heartbeat ---- */
-  var minute = '', synced = 0, updated = now(), newVersion = false, cache = window.applicationCache;
+  /* The keyboard slides the whole page up, and iOS 9 can leave it there. */
+  function typing() { var a = document.activeElement; return !!a && /^(INPUT|SELECT)$/.test(a.tagName); }
+  function settle() { if (!typing() && (window.pageYOffset || document.body.scrollTop || document.documentElement.scrollTop)) { window.scrollTo(0, 0); document.body.scrollTop = 0; } }
+  document.addEventListener('blur', function () { setTimeout(settle, 60); setTimeout(settle, 400); }, true);
+  var minute = '', opened = now(), synced = 0, updated = now(), newVersion = false, cache = window.applicationCache;
   if (cache) { cache.addEventListener('updateready', function () { newVersion = true; }, false); }
   function beat() {
     var d = new Date(), t = d.getTime(), idle = Math.abs(t - lastTouch), clock = Time.clock(d);
@@ -334,7 +339,9 @@
     if (laptop.ready() && Math.abs(t - laptopAt) >= 60 * MINUTE) { getLaptopPhotos(false); }
     if (Math.abs(t - synced) >= MINUTE && (mode === 'awake' || todoist.pending())) { synced = t; sync(); }
     if (cache && Math.abs(t - updated) >= 60 * MINUTE) { updated = t; try { cache.update(); } catch (e) { /* not cached yet */ } }
-    if (newVersion && idle > 3 * MINUTE) { newVersion = false; location.reload(); }
+    settle();
+    /* A new version loads at once just after opening; later it waits until nobody is using the iPad. */
+    if (newVersion && !settingsOpen() && !typing() && (idle > 3 * MINUTE || (idle >= 3000 && Math.abs(t - opened) < 2 * MINUTE))) { newVersion = false; location.reload(); }
   }
   go(0); photoNote(); beat(); setInterval(beat, 1000);
 }());

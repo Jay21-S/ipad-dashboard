@@ -7,7 +7,7 @@ var Laptop = (function () {
   }
   function picture(json) { return json && typeof json.data === 'string' && json.data.indexOf('data:image/jpeg;base64,') === 0 ? json.data : ''; }
   function create(o) {
-    var busy = false, map = {};   /* laptop picture id -> photo number here; 0 = removed on the iPad */
+    var waiting = null, map = {};   /* laptop picture id -> photo number here; 0 = removed on the iPad */
     try { map = JSON.parse(o.storage.get('laptop.photos')) || {}; } catch (e) { /* damaged: start again */ }
     function save() { o.storage.set('laptop.photos', JSON.stringify(map)); }
     function name() { return o.storage.get('laptop.name') || ''; }
@@ -15,8 +15,9 @@ var Laptop = (function () {
     function ask(path, cb) { o.request('GET', 'https://' + name() + ':' + PORT + '/v1/' + path, code(), cb); }
     function reason(status) { return status === 401 || status === 403 ? 'bad-code' : status === 503 ? 'folder' : 'away'; }
     function copy(list, cb) {
-      var added = 0, todo = list.filter(function (id) { return !map.hasOwnProperty(id); }),
+      var added = 0, step = 0, total, todo = list.filter(function (id) { return !map.hasOwnProperty(id); }),
         gone = Object.keys(map).filter(function (id) { return list.indexOf(id) < 0; });
+      total = todo.length;
       function drop() {
         var id = gone.shift();
         if (!id) { return fetchNext(); }
@@ -26,6 +27,7 @@ var Laptop = (function () {
       function fetchNext() {
         var id = todo.shift();
         if (!id) { return cb(null, added); }
+        o.progress(++step, total);
         ask('photos/' + id, function (status, json) {
           var data = picture(json);
           if (status === 404) { return fetchNext(); }
@@ -46,9 +48,9 @@ var Laptop = (function () {
       forget: function (key) { Object.keys(map).forEach(function (id) { if (map[id] === key) { map[id] = 0; } }); save(); },
       sync: function (cb) {
         if (!name() || !code()) { return cb('not-set', 0); }
-        if (busy) { return cb('busy', 0); }
-        busy = true;
-        function end(err, n) { busy = false; cb(err, n || 0); }
+        if (waiting) { waiting.push(cb); return; }
+        waiting = [cb];
+        function end(err, n) { var w = waiting; waiting = null; w.forEach(function (f) { f(err, n || 0); }); }
         ask('photos', function (status, json) {
           if (status !== 200 || !json || !(json.photos instanceof Array)) { return end(reason(status)); }
           if (!json.photos.length) { return end('empty'); }
