@@ -47,4 +47,25 @@ test('a wrong time given on pause is ignored until the right one returns', funct
 test('a length that arrives late for a new song is accepted', function () {
   var e = playing({ title: 'New', position: 184, length: 185 }); e.m.poll(); e.answer(200, song({ title: 'New', position: 2, length: 240 })); assert.deepEqual([e.m.view().position, e.m.view().length], [2, 240]);
 });
+test('volume shows at once, sends only the latest while busy, and ignores older answers', function () {
+  var e = playing({ volume: 20, muted: false }); assert.equal(e.m.view().volume, 20);
+  e.m.poll(); e.m.volume(30); e.m.volume(40); e.m.volume(50); assert.equal(e.m.view().volume, 50); assert.deepEqual(e.sends.map(function (s) { return s[0]; }), ['music/volume/30']);
+  e.answer(200, song({ volume: 20 })); assert.equal(e.m.view().volume, 50);
+  e.sends.shift()[1](200, { volume: 30, muted: false }); assert.equal(e.m.view().volume, 50); assert.equal(e.sends[0][0], 'music/volume/50');
+  e.sends.shift()[1](200, { volume: 50, muted: false }); assert.equal(e.sends.length, 0); e.m.poll(); e.answer(200, song({ volume: 60 })); assert.equal(e.m.view().volume, 60);
+});
+test('volume stays in range, and a failed change goes back', function () {
+  var e = playing({ volume: 20, muted: false }); e.m.volume(140); assert.equal(e.sends[0][0], 'music/volume/100'); e.sends.shift()[1](0, null); assert.equal(e.m.view().volume, 20);
+  e.m.volume(-5); assert.equal(e.sends[0][0], 'music/volume/0');
+});
+test('mute turns on and off, and moving the volume unmutes', function () {
+  var e = playing({ volume: 20, muted: false }); e.m.mute(); assert.equal(e.m.view().muted, true); assert.equal(e.sends[0][0], 'music/mute'); e.sends.shift()[1](200, { volume: 20, muted: true });
+  e.m.mute(); assert.equal(e.sends[0][0], 'music/unmute'); e.sends.shift()[1](200, { volume: 20, muted: false }); e.m.mute(); e.sends.shift()[1](200, { volume: 20, muted: true });
+  e.m.volume(25); assert.equal(e.m.view().muted, false);
+});
+test('volume works with nothing playing and is hidden when unknown', function () {
+  var e = setup(); assert.equal(e.m.view().volume, null); e.m.poll(); e.answer(200, { active: false, volume: 33, muted: false }); assert.equal(e.m.view().volume, 33);
+  e.m.poll(); e.answer(0, null); e.m.poll(); e.answer(0, null); assert.equal(e.m.view().volume, null);
+  e = playing(); assert.equal(e.m.view().volume, null);
+});
 test('times read well', function () { assert.equal(Music.clock(61), '1:01'); assert.equal(Music.clock(3725), '1:02:05'); assert.equal(Music.clock(0), '0:00'); });

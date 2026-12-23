@@ -107,7 +107,7 @@
         (rows[t.id] = rows[t.id] || []).push(b);
       });
       if (list.length > limit) {
-        var m = make('button', 'more', (list.length - limit) + ' more'); m.onclick = function () { go(2); }; box.appendChild(m);
+        var m = make('button', 'more', (list.length - limit) + ' more'); m.onclick = function () { goTo('page-tasks'); }; box.appendChild(m);
       }
     }
     if (!todoist.hasToken()) { note = 'Add your Todoist token in settings.'; }
@@ -162,7 +162,10 @@
   function picture(node, src) { if (node.getAttribute('src') !== src) { if (src) { node.src = src; } else { node.removeAttribute('src'); } } show(node, !!src); }
   function drawMusic() {
     var v = music.view(), on = v.status === 'song', play = 'play' + (v.playing ? ' playing' : '');
-    show(el('music'), on); show(el('strip'), on); text(el('music-note'), on ? '' : MUSIC_SAYS[v.status]);
+    show(el('music'), on);
+    if (on === el('strip').hasAttribute('hidden')) { show(el('strip'), on); el('page-main').className = 'page main' + (on ? ' with-music' : ''); drawTasks(); }   /* the list has more or less room */
+    if (dragging === null) { drawVolume(v.volume, v.muted); }
+    text(el('music-note'), on ? '' : MUSIC_SAYS[v.status]);
     if (!on) { return; }
     text(el('music-title'), v.title); text(el('strip-title'), v.title); text(el('music-artist'), v.artist); text(el('strip-artist'), v.artist);
     picture(el('music-art'), v.art); picture(el('strip-art'), v.art);
@@ -171,6 +174,28 @@
     show(el('music-time'), v.length > 0);
     if (v.length > 0) { el('music-bar').style.width = v.position / v.length * 100 + '%'; text(el('music-at'), Music.clock(v.position)); text(el('music-length'), Music.clock(v.length)); }
   }
+  /* Volume: drag or tap anywhere along the bar. */
+  var dragging = null;
+  function drawVolume(n, muted) {
+    show(el('volume'), n !== null);
+    if (n === null) { return; }
+    el('volume').className = muted ? 'muted' : ''; el('volume-bar').style.width = el('volume-knob').style.left = n + '%'; text(el('volume-number'), muted ? 'Muted' : n + '%');
+  }
+  function drag(x) {
+    var r = el('volume-slide').getBoundingClientRect(), n = Math.max(0, Math.min(100, Math.round((x - r.left) / r.width * 100)));
+    lastTouch = now();
+    if (n !== dragging) { dragging = n; drawVolume(n, false); music.volume(n); }
+  }
+  function dropVolume() { if (dragging !== null) { dragging = null; drawMusic(); } }
+  el('volume-slide').addEventListener('touchstart', function (e) { e.preventDefault(); e.stopPropagation(); touch = null; drag(e.touches[0].clientX); }, false);
+  el('volume-slide').addEventListener('touchmove', function (e) { e.preventDefault(); drag(e.touches[0].clientX); }, false);
+  el('volume-slide').addEventListener('touchend', dropVolume, false);
+  el('volume-slide').addEventListener('touchcancel', dropVolume, false);
+  el('volume-slide').addEventListener('mousedown', function (e) { drag(e.clientX); }, false);
+  document.addEventListener('mousemove', function (e) { if (dragging !== null) { drag(e.clientX); } }, false);
+  document.addEventListener('mouseup', dropVolume, false);
+  el('volume-mute').onclick = function () { music.mute(); };
+  el('strip').onclick = function (e) { if (!el('strip-play').contains(e.target)) { goTo('page-music'); } };
   el('music-play').onclick = el('strip-play').onclick = function () { music.press('toggle'); };
   el('music-next').onclick = function () { music.press('next'); };
   el('music-previous').onclick = function () { music.press('previous'); };
@@ -187,6 +212,7 @@
     s.webkitTransform = move; s.transform = move;
     pages.forEach(function (p, i) { el('dots').children[i].className = i === n ? 'on' : ''; });
   }
+  function goTo(id) { go(pages.indexOf(el(id))); }
   function scroller(node, dy) {
     while (node && node !== document) {
       if (node.className && /\bscroll\b/.test(node.className)) { return dy < 0 ? node.scrollTop + node.clientHeight < node.scrollHeight - 1 : node.scrollTop > 0; }
