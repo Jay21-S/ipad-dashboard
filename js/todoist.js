@@ -1,7 +1,7 @@
 /* Todoist tasks: every open task, ticks, and a queue of ticks not yet sent.
    storage: {get(key), set(key, text)}; request(method, url, token, cb(status, json)), status 0 = no answer. */
 var Todoist = (function () {
-  var API = 'https://api.todoist.com/api/v1/tasks', UNDO = 5000;
+  var BASE = 'https://api.todoist.com/api/v1/', API = BASE + 'tasks', UNDO = 5000;
   function due(t) { return t.due && t.due.date ? t.due.date : ''; }
   function problem(status) { return status === 401 || status === 403 ? 'bad-token' : 'offline'; }
   /* Late and today first, then tasks with no date, then later ones. */
@@ -22,28 +22,42 @@ var Todoist = (function () {
     function find(list, id) { var i; for (i = 0; i < list.length; i++) { if (list[i].id === id) { return i; } } return -1; }
     function ready(q) { return q.tried || Math.abs(o.now() - q.at) >= UNDO; }
 
-    function fetchAll(cb) {
-      var got = [], tok = token(), pages = 0;
+    /* Every page of a list: cb(error, items). */
+    function pull(url, tok, cb) {
+      var got = [], pages = 0;
       function page(cursor) {
-        o.request('GET', API + '?limit=200' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''), tok, function (status, json) {
+        o.request('GET', url + '?limit=200' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''), tok, function (status, json) {
           if (tok !== token()) { return cb('offline'); }
           if (status !== 200 || !json || !(json.results instanceof Array)) { return cb(problem(status)); }
           got = got.concat(json.results); pages++;
           if (json.next_cursor && pages < 10) { return page(json.next_cursor); }
-          state.tasks = got.map(function (t) {
+          cb(null, got);
+        });
+      }
+      page(null);
+    }
+    function fetchAll(cb) {
+      var tok = token();
+      /* Todoist still lists tasks from archived projects but refuses to complete them, so keep active projects only. */
+      pull(BASE + 'projects', tok, function (bad, projects) {
+        if (bad) { return cb(bad); }
+        var active = {};
+        projects.forEach(function (p) { if (!p.is_archived && !p.is_deleted) { active[p.id] = true; } });
+        pull(API, tok, function (err, got) {
+          if (err) { return cb(err); }
+          state.tasks = got.filter(function (t) { return !t.project_id || active[t.project_id]; }).map(function (t) {
             return { id: String(t.id), content: String(t.content), priority: t.priority || 1, due: due(t) };
           });
           /* Drop ticks that already happened: the task has gone, or a repeating task moved on. */
           state.queue = state.queue.filter(function (q) { var i = find(state.tasks, q.id); return i >= 0 && state.tasks[i].due === q.due; });
           save(); cb(null);
         });
-      }
-      page(null);
+      });
     }
-    function send(cb) {
+    function send(cb, refused) {
       var i, q = null, tok = token();
       for (i = 0; i < state.queue.length && !q; i++) { if (ready(state.queue[i])) { q = state.queue[i]; } }
-      if (!q) { return cb(null); }
+      if (!q) { return cb(refused ? 'refused' : null); }
       q.tried = true; save();
       o.request('POST', API + '/' + encodeURIComponent(q.id) + '/close', tok, function (status) {
         var done = status >= 200 && status < 300, k;
@@ -51,7 +65,7 @@ var Todoist = (function () {
         if (!done && status !== 400 && status !== 404 && status !== 410) { return cb(problem(status)); }
         k = find(state.queue, q.id); if (k >= 0) { state.queue.splice(k, 1); }
         if (done) { k = find(state.tasks, q.id); if (k >= 0) { state.tasks.splice(k, 1); } }
-        save(); send(cb);
+        save(); send(cb, refused || !done);
       });
     }
     function exclusive(work, cb) {

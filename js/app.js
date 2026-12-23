@@ -105,6 +105,7 @@
     }
     if (!todoist.hasToken()) { note = 'Add your Todoist token in settings.'; }
     else if (taskError === 'bad-token') { note = 'Todoist didn’t accept the token. Check it in settings.'; }
+    else if (taskError === 'refused') { note = 'Todoist wouldn’t complete that task, so it’s back on the list.'; }
     else if (taskError) { note = 'Can’t reach Todoist.' + (waiting ? ' ' + waiting + (waiting === 1 ? ' tick' : ' ticks') + ' waiting to send.' : ''); }
     else if (!taskLoaded) { note = 'Getting your tasks'; }
     else if (!list.length) { note = 'All done.'; }
