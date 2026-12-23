@@ -1,0 +1,85 @@
+@font-face { font-family: Nunito; font-weight: 600; src: url(../fonts/nunito-600.woff) format("woff"); }
+@font-face { font-family: Nunito; font-weight: 800; src: url(../fonts/nunito-800.woff) format("woff"); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { color: #fff4e6; font: 600 21px/1.35 Nunito, -apple-system, "Helvetica Neue", "Segoe UI", sans-serif; -webkit-user-select: none; user-select: none; }
+h1 { font-size: 32px; line-height: 1.2; font-weight: 800; margin: 0 0 14px; }
+h2 { font-size: 22px; font-weight: 800; margin: 28px 0 8px; }
+button, select, input, .file { font: inherit; color: #fff4e6; border: 0; border-radius: 14px; padding: 10px 16px; min-height: 48px; -webkit-appearance: none; }
+select option { color: #000; }
+#gear svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.note { color: #d9d3ea; font-size: 17px; margin: 8px 0; }
+.note:empty { display: none; }
+
+#scene, #background { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+#scene svg { display: block; }
+#background { background-size: cover; background-position: center; }
+#background.photo:after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.55); }
+
+#pages { position: absolute; top: 0; left: 0; width: 100%; height: 100%; -webkit-transition: -webkit-transform .35s ease-out; transition: transform .35s ease-out; }
+.page { position: absolute; left: 0; width: 100%; height: 100%; padding: 44px 48px 32px; overflow: hidden; }
+.main { padding: 0; display: flex; }
+.left > div { position: relative; }
+.left > #scene, .left > #background { position: absolute; }
+.left { position: relative; flex: 1; min-width: 0; padding: 48px 20px 18px 44px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+.right { width: 340px; padding: 44px 28px 24px; overflow: hidden; display: flex; flex-direction: column; }
+.right h1, .right .note { flex: none; }
+#tasks-short { flex: 1; min-height: 0; overflow: hidden; }
+.clock { font-size: 208px; line-height: 1.02; font-weight: 800; letter-spacing: -4px; margin-left: -8px; white-space: nowrap; }
+.date { font-size: 38px; }
+.weather-now { display: flex; align-items: center; }
+.weather-now .temp { font-size: 62px; line-height: 1; font-weight: 800; margin: 0 20px 0 14px; }
+.weather-now small { display: block; font-size: 18px; color: #d9d3ea; }
+
+/* The flex box is inside the button: Safari 9 can't lay out a button itself. */
+.task > div { display: flex; align-items: flex-start; }
+.task { display: block; width: 100%; text-align: left; background: none; padding: 9px 0; min-height: 48px; border-radius: 0; }
+.task i { flex: none; width: 26px; height: 26px; margin-right: 12px; border: 3px solid; border-radius: 13px; }
+.task span { flex: 1; min-width: 0; overflow: hidden; word-wrap: break-word; }
+.right .words { max-height: 56px; overflow: hidden; }
+.task small { display: block; font-size: 16px; color: #d9d3ea; }
+.task small.late { color: #ffb3a3; }
+.more { background: none; padding-left: 0; }
+
+.cells { display: flex; flex-wrap: wrap; margin-bottom: 26px; text-align: center; }
+.cells > div { background-clip: padding-box; border: 3px solid transparent; border-radius: 17px; }
+.hours > div { width: 8.33%; padding: 8px 0; font-size: 18px; }
+.days > div { width: 14.28%; padding: 10px 0; font-size: 20px; }
+.cells small { display: block; font-size: 16px; color: #d9d3ea; }
+.column { display: flex; flex-direction: column; }
+.fill { flex: 1; }
+.scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#page-tasks .task { font-size: 24px; border-bottom: 1px solid rgba(255,255,255,.15); }
+.app { font-size: 24px; padding: 28px 40px; }
+
+#dots { position: absolute; left: 14px; top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+#dots i { display: block; width: 8px; height: 8px; margin: 10px 0; border-radius: 4px; background: rgba(255,255,255,.35); }
+#dots i.on { background: #fff; }
+#gear { position: absolute; top: 26px; right: 12px; width: 52px; height: 52px; padding: 13px; background: none; line-height: 0; }
+#undo { position: absolute; left: 50%; bottom: 28px; width: 460px; max-width: 90%; -webkit-transform: translateX(-50%); transform: translateX(-50%); display: flex; align-items: center; background: #111; border-radius: 12px; padding: 10px 10px 10px 20px; }
+#undo span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+#settings { position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 36px 0 48px; }
+.panel { width: 640px; max-width: 92%; margin: 0 auto; }
+.row { display: flex; align-items: center; margin: 10px 0; }
+.row > * { margin-right: 10px; }
+.row > h1, .row > label:first-child:not(.file), .row > input { flex: 1; min-width: 0; }
+.file { position: relative; overflow: hidden; }
+.file input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; }
+#photo-view { display: block; max-width: 260px; max-height: 200px; border-radius: 8px; }
+
+#idle { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000; }
+#idle-photo { width: 100%; height: 100%; object-fit: cover; opacity: 0; -webkit-transition: opacity .6s; transition: opacity .6s; }
+#idle-photo.whole { object-fit: contain; }
+#idle-photo.show { opacity: 1; }
+#idle-clock { position: absolute; font-size: 76px; line-height: 1; font-weight: 800; text-shadow: 0 0 12px #000, 0 0 3px #000; }
+#idle.night #idle-photo { display: none; }
+#idle.night #idle-clock { font-size: 130px; color: #4d4d4d; text-shadow: none; }
+
+@media (orientation: portrait) {
+  .main { display: block; }
+  .left { height: 56%; }
+  .clock { font-size: 172px; }
+  .right { width: 100%; height: 44%; padding: 24px 48px; }
+}

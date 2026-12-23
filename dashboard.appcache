@@ -1,0 +1,21 @@
+CACHE MANIFEST
+# version dffcf69adbaa
+
+CACHE:
+index.html
+icon.png
+css/style.css
+css/themes.css
+js/time.js
+js/weather.js
+js/icons.js
+js/scene.js
+js/todoist.js
+fonts/nunito-600.woff
+fonts/nunito-800.woff
+js/photos.js
+js/pages.js
+js/app.js
+
+NETWORK:
+*

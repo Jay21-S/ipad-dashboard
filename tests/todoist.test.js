@@ -1,0 +1,80 @@
+var test = require('node:test'), assert = require('node:assert'), Todoist = require('../js/todoist.js');
+function setup(old) {
+  var e = old || { data: {}, time: 1000000, calls: [], replies: [] };
+  e.calls = []; e.replies = [];
+  e.box = { get: function (k) { return e.data[k] || null; }, set: function (k, v) { e.data[k] = v; } };
+  e.t = Todoist.create({ storage: e.box, now: function () { return e.time; }, request: function (m, u, tok, cb) {
+    e.calls.push(m + ' ' + u); var r = e.replies.shift(); if (!r) { throw new Error('unexpected call ' + m + ' ' + u); } if (r !== 'hang') { cb(r[0], r[1]); } } });
+  if (!old) { e.t.setToken('tok'); }
+  return e;
+}
+function task(id, date) { return { id: id, content: 'Task ' + id, priority: 1, due: { date: date || '2026-12-23' } }; }
+function page(list, next) { return [200, { results: list, next_cursor: next || null }]; }
+function ids(e) { return e.t.visible().map(function (x) { return x.id; }); }
+function loaded() { var e = setup(); e.replies = [page([task('1'), task('2')])]; e.t.refresh(function (x) { assert.equal(x, null); }); e.calls = []; return e; }
+
+test('list asks for today and overdue and follows pages', function () {
+  var e = setup(), err = 'unset'; e.replies = [page([task('1')], 'a b'), page([task('2')])];
+  e.t.refresh(function (x) { err = x; });
+  assert.equal(err, null); assert.deepEqual(ids(e), ['1', '2']);
+  assert.match(e.calls[0], /^GET https:\/\/api\.todoist\.com\/api\/v1\/tasks\/filter\?query=today%20%7C%20overdue/);
+  assert.match(e.calls[1], /cursor=a%20b/);
+});
+test('a failed second page keeps the old list', function () {
+  var e = loaded(); e.replies = [page([task('9')], 'x'), [0, null]];
+  e.t.refresh(function (x) { assert.equal(x, 'offline'); });
+  assert.deepEqual(ids(e), ['1', '2']);
+});
+test('a tick hides at once, and undo sends nothing', function () {
+  var e = loaded(); e.t.tick(e.t.visible()[0]);
+  assert.deepEqual(ids(e), ['2']);
+  e.time += 4000; e.t.flush(function () {}); assert.deepEqual(e.calls, []);
+  assert.equal(e.t.undo('1'), true); assert.deepEqual(ids(e), ['1', '2']);
+  e.time += 9000; e.t.flush(function () {}); assert.deepEqual(e.calls, []);
+});
+test('a tick is sent after five seconds', function () {
+  var e = loaded(); e.t.tick(e.t.visible()[0]); e.time += 5000; e.replies = [page([task('1'), task('2')]), [204, null]];
+  e.t.flush(function (x) { assert.equal(x, null); });
+  assert.match(e.calls[0], /^GET /); assert.deepEqual(e.calls.slice(1), ['POST https://api.todoist.com/api/v1/tasks/1/close']);
+  assert.deepEqual(ids(e), ['2']); assert.equal(e.t.pending(), 0);
+});
+test('a task already done on the phone is not completed again', function () {
+  var e = loaded(); e.t.tick(e.t.visible()[0]); e.time += 5000; e.replies = [page([task('1', '2026-12-24'), task('2')])];
+  e.t.flush(function (x) { assert.equal(x, null); });
+  assert.equal(e.calls.length, 1); assert.match(e.calls[0], /^GET /); assert.equal(e.t.pending(), 0);
+});
+test('offline ticks survive a restart, then send after checking', function () {
+  var e = loaded(); e.t.tick(e.t.visible()[0]); e.time += 5000; e.replies = [page([task('1'), task('2')]), [0, null]];
+  e.t.flush(function (x) { assert.equal(x, 'offline'); });
+  e = setup(e); assert.deepEqual(ids(e), ['2']); assert.equal(e.t.undo('1'), false);
+  e.replies = [page([task('1'), task('2')]), [204, null]];
+  e.t.flush(function (x) { assert.equal(x, null); });
+  assert.match(e.calls[0], /^GET /); assert.match(e.calls[1], /^POST .*\/1\/close$/); assert.equal(e.t.pending(), 0);
+});
+test('a lost reply never completes a repeating task twice', function () {
+  var e = loaded(); e.t.tick(e.t.visible()[0]); e.time += 5000; e.replies = [page([task('1'), task('2')]), [0, null]]; e.t.flush(function () {});
+  e.calls = []; e.replies = [page([task('1', '2026-12-24'), task('2')])];
+  e.t.flush(function (x) { assert.equal(x, null); });
+  assert.equal(e.calls.length, 1); assert.equal(e.t.pending(), 0); assert.deepEqual(ids(e).sort(), ['1', '2']);
+});
+test('a closed app mid-send counts as a possible send', function () {
+  var e = loaded(); e.t.tick(e.t.visible()[0]); e.time += 5000; e.replies = [page([task('1'), task('2')]), 'hang']; e.t.flush(function () {});
+  e = setup(e); e.replies = [page([task('2')])]; e.t.flush(function () {});
+  assert.equal(e.calls.length, 1); assert.equal(e.t.pending(), 0);
+});
+test('a bad token keeps the list and the ticks', function () {
+  var e = loaded(); e.t.tick(e.t.visible()[0]); e.time += 5000; e.replies = [[401, null]];
+  e.t.flush(function (x) { assert.equal(x, 'bad-token'); });
+  assert.deepEqual(ids(e), ['2']); assert.equal(e.t.pending(), 1);
+});
+test('only one conversation with the server at a time', function () {
+  var e = loaded(); e.replies = ['hang']; e.t.refresh(function () {});
+  e.t.refresh(function (x) { assert.equal(x, 'busy'); }); assert.equal(e.calls.length, 1);
+});
+test('no token means no calls, and removing it clears tasks', function () {
+  var e = loaded(); e.t.setToken('');
+  e.t.refresh(function (x) { assert.equal(x, 'no-token'); }); assert.deepEqual(ids(e), []); assert.deepEqual(e.calls, []);
+});
+test('damaged saved data does not break the start', function () {
+  var e = loaded(); e.data['todoist.state'] = '{oops'; e = setup(e); assert.deepEqual(ids(e), []);
+});

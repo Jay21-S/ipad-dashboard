@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" class="night" manifest="dashboard.appcache">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src https://api.open-meteo.com https://api.todoist.com">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dashboard">
+<meta name="format-detection" content="telephone=no">
+<title>Dashboard</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="css/themes.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="pages">
+  <section class="page main" id="page-main">
+    <div class="left">
+      <div id="scene"></div><div id="background"></div>
+      <div><div class="clock" id="clock"></div><div class="date" id="date"></div></div>
+      <div id="weather-now" class="weather-now"></div>
+    </div>
+    <div class="right"><h1>Today</h1><p class="note" id="tasks-note"></p><div id="tasks-short"></div></div>
+  </section>
+  <section class="page" id="page-weather">
+    <h1>Next 24 hours</h1><div id="hours" class="cells hours"></div>
+    <h1>This week</h1><div id="days" class="cells days"></div>
+    <p class="note" id="weather-note"></p>
+  </section>
+  <section class="page column" id="page-tasks"><h1>Tasks</h1><div id="tasks-full" class="scroll fill"></div><p class="note" id="tasks-note-full"></p></section>
+  <section class="page" id="page-apps" hidden><h1>Apps</h1><button id="retroarch" class="app">RetroArch</button></section>
+</div>
+<div id="dots"></div>
+<button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+<div id="undo" hidden><span id="undo-text"></span><button id="undo-button">Undo</button></div>
+<div id="settings" class="scroll" hidden>
+  <div class="panel">
+    <div class="row"><h1>Settings</h1><button id="settings-done">Done</button></div>
+    <h2>Todoist</h2>
+    <p class="note" id="token-note"></p>
+    <div class="row"><input id="token" type="password" placeholder="API token" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button id="token-save">Save</button><button id="token-remove">Remove</button></div>
+    <h2>Photos</h2>
+    <p class="note" id="photo-note"></p>
+    <div class="row"><label class="file">Add photos<input id="photo-add" type="file" accept="image/*" multiple></label><button id="photo-next">Next photo</button><button id="photo-remove">Remove this photo</button></div>
+    <img id="photo-view" alt="Selected photo" hidden>
+    <h2>Display</h2>
+    <div class="row"><label for="bg">Background</label><select id="bg"><option value="auto">Changes with the time of day</option><option value="photo">The photo selected above</option></select></div>
+    <div class="row"><label for="delay">Screensaver after</label><select id="delay"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option></select></div>
+    <div class="row"><label for="night-start">Night from</label><select id="night-start"></select></div>
+    <div class="row"><label for="night-end">Night until</label><select id="night-end"></select></div>
+    <p class="note">Weather data by Open-Meteo.com (CC BY 4.0)</p>
+  </div>
+</div>
+<div id="idle" hidden><img id="idle-photo" alt=""><div id="idle-clock"></div></div>
+<script src="js/time.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/todoist.js"></script>
+<script src="js/photos.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

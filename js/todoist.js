@@ -1,0 +1,79 @@
+/* Todoist tasks: today's list, ticks, and a queue of ticks not yet sent.
+   storage: {get(key), set(key, text)}; request(method, url, token, cb(status, json)), status 0 = no answer. */
+var Todoist = (function () {
+  var API = 'https://api.todoist.com/api/v1/tasks', UNDO = 5000;
+  function due(t) { return t.due && t.due.date ? t.due.date : ''; }
+  function problem(status) { return status === 401 || status === 403 ? 'bad-token' : 'offline'; }
+  function create(o) {
+    var state = { tasks: [], queue: [] }, busy = false;
+    try {
+      var saved = JSON.parse(o.storage.get('todoist.state'));
+      if (saved && saved.tasks instanceof Array && saved.queue instanceof Array) { state = saved; }
+    } catch (e) { /* damaged: start empty and fetch again */ }
+    function save() { o.storage.set('todoist.state', JSON.stringify(state)); }
+    function token() { return o.storage.get('todoist.token') || ''; }
+    function find(list, id) { var i; for (i = 0; i < list.length; i++) { if (list[i].id === id) { return i; } } return -1; }
+    function ready(q) { return q.tried || Math.abs(o.now() - q.at) >= UNDO; }
+
+    function fetchAll(cb) {
+      var got = [], tok = token(), pages = 0;
+      function page(cursor) {
+        o.request('GET', API + '/filter?query=today%20%7C%20overdue&limit=200' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''), tok, function (status, json) {
+          if (tok !== token()) { return cb('offline'); }
+          if (status !== 200 || !json || !(json.results instanceof Array)) { return cb(problem(status)); }
+          got = got.concat(json.results); pages++;
+          if (json.next_cursor && pages < 10) { return page(json.next_cursor); }
+          state.tasks = got.map(function (t) {
+            return { id: String(t.id), content: String(t.content), priority: t.priority || 1, due: due(t) };
+          }).sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : b.priority - a.priority; });
+          /* Drop ticks that already happened: the task has gone, or a repeating task moved on. */
+          state.queue = state.queue.filter(function (q) { var i = find(state.tasks, q.id); return i >= 0 && state.tasks[i].due === q.due; });
+          save(); cb(null);
+        });
+      }
+      page(null);
+    }
+    function send(cb) {
+      var i, q = null, tok = token();
+      for (i = 0; i < state.queue.length && !q; i++) { if (ready(state.queue[i])) { q = state.queue[i]; } }
+      if (!q) { return cb(null); }
+      q.tried = true; save();
+      o.request('POST', API + '/' + encodeURIComponent(q.id) + '/close', tok, function (status) {
+        var done = status >= 200 && status < 300, k;
+        if (tok !== token()) { return cb('offline'); }
+        if (!done && status !== 400 && status !== 404 && status !== 410) { return cb(problem(status)); }
+        k = find(state.queue, q.id); if (k >= 0) { state.queue.splice(k, 1); }
+        if (done) { k = find(state.tasks, q.id); if (k >= 0) { state.tasks.splice(k, 1); } }
+        save(); send(cb);
+      });
+    }
+    function exclusive(work, cb) {
+      if (!token()) { return cb('no-token'); }
+      if (busy) { return cb('busy'); }
+      busy = true;
+      work(function (err) { busy = false; cb(err); });
+    }
+    return {
+      hasToken: function () { return !!token(); },
+      setToken: function (t) { o.storage.set('todoist.token', t); if (!t) { state = { tasks: [], queue: [] }; save(); } },
+      refresh: function (cb) { exclusive(fetchAll, cb); },
+      flush: function (cb) {
+        if (!state.queue.some(ready)) { return cb(null); }
+        exclusive(function (end) {
+          /* Always look first: the task may be done already, on the phone or by a send whose reply was lost. */
+          fetchAll(function (err) { if (err) { end(err); } else { send(end); } });
+        }, cb);
+      },
+      tick: function (t) { if (find(state.queue, t.id) < 0) { state.queue.push({ id: t.id, due: t.due, at: o.now(), tried: false }); save(); } },
+      undo: function (id) {
+        var i = find(state.queue, id);
+        if (i < 0 || state.queue[i].tried) { return false; }
+        state.queue.splice(i, 1); save(); return true;
+      },
+      pending: function () { return state.queue.length; },
+      visible: function () { return state.tasks.filter(function (t) { return find(state.queue, t.id) < 0; }); }
+    };
+  }
+  return { create: create, UNDO: UNDO };
+}());
+if (typeof module !== 'undefined') { module.exports = Todoist; }
